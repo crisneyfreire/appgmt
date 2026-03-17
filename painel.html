@@ -1,0 +1,915 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>📊 Gestor de Manutenção - Painel</title>
+    
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    
+    <!-- Config Firebase -->
+    <script src="firebase-config.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- PWA -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#4ecdc4">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        :root {
+            --bg-primary: #0a0a0f;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #2a2a40;
+            --text-primary: #ffffff;
+            --text-secondary: #b0b0b0;
+            --accent: #4ecdc4;
+            --success: #4CAF50;
+            --warning: #ff9800;
+            --danger: #f44336;
+            --info: #2196f3;
+            --purple: #9c27b0;
+            --border: #404040;
+            
+            /* Status colors */
+            --status-ok: #4CAF50;
+            --status-atencao: #ff9800;
+            --status-vencido: #f44336;
+            --status-manutencao: #9c27b0;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-primary), var(--bg-secondary));
+            min-height: 100vh;
+            color: var(--text-primary);
+            font-size: 14px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /* Header */
+        .header {
+            background: rgba(26, 26, 46, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 20px;
+            margin-bottom: 20px;
+            border: 1px solid rgba(78, 205, 196, 0.3);
+            box-shadow: 0 0 30px rgba(78, 205, 196, 0.2);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .header h1 {
+            font-size: clamp(20px, 3vw, 28px);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-shadow: 0 0 10px var(--accent);
+        }
+
+        .header h1 i {
+            color: var(--accent);
+        }
+
+        /* Navegação */
+        .nav-bar {
+            background: var(--bg-card);
+            border-radius: 15px;
+            padding: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .nav-item {
+            padding: 12px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+        }
+
+        .nav-item:hover {
+            background: rgba(78, 205, 196, 0.1);
+            color: var(--accent);
+        }
+
+        .nav-item.active {
+            background: var(--accent);
+            color: black;
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 15px;
+            padding: 20px;
+            border-left: 4px solid var(--accent);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stat-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: rgba(78, 205, 196, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            color: var(--accent);
+        }
+
+        .stat-info h3 {
+            font-size: 13px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+
+        .stat-info .value {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .stat-info .sub {
+            font-size: 11px;
+            color: var(--text-secondary);
+            margin-top: 3px;
+        }
+
+        /* Alertas */
+        .alertas-container {
+            background: var(--bg-card);
+            border-radius: 15px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .alertas-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .alertas-header h2 {
+            color: var(--accent);
+            font-size: 18px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .alerta-item {
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 4px solid;
+            cursor: pointer;
+        }
+
+        .alerta-item:hover {
+            transform: translateX(5px);
+        }
+
+        .alerta-item.critico {
+            background: rgba(244, 67, 54, 0.1);
+            border-left-color: var(--danger);
+        }
+
+        .alerta-item.atencao {
+            background: rgba(255, 152, 0, 0.1);
+            border-left-color: var(--warning);
+        }
+
+        .alerta-item.info {
+            background: rgba(33, 150, 243, 0.1);
+            border-left-color: var(--info);
+        }
+
+        .alerta-icon {
+            font-size: 20px;
+        }
+
+        .alerta-conteudo {
+            flex: 1;
+        }
+
+        .alerta-titulo {
+            font-weight: bold;
+            margin-bottom: 2px;
+        }
+
+        .alerta-sub {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        .alerta-data {
+            font-size: 11px;
+            color: var(--text-secondary);
+        }
+
+        /* Grid de equipamentos */
+        .equipamentos-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .equipamento-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 15px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border-left: 4px solid;
+            position: relative;
+        }
+
+        .equipamento-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 20px rgba(0,0,0,0.3);
+        }
+
+        .equipamento-card.status-ok { border-left-color: var(--status-ok); }
+        .equipamento-card.status-atencao { border-left-color: var(--status-atencao); }
+        .equipamento-card.status-vencido { border-left-color: var(--status-vencido); }
+        .equipamento-card.status-manutencao { border-left-color: var(--status-manutencao); }
+
+        .equipamento-nome {
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .equipamento-local {
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+        }
+
+        .equipamento-info {
+            font-size: 11px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .equipamento-status {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .equipamento-status.status-ok { background: var(--status-ok); }
+        .equipamento-status.status-atencao { background: var(--status-atencao); }
+        .equipamento-status.status-vencido { background: var(--status-vencido); }
+        .equipamento-status.status-manutencao { background: var(--status-manutencao); }
+
+        /* Botões */
+        .btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: var(--accent);
+            color: black;
+        }
+
+        .btn-primary:hover {
+            background: #45b7aa;
+            transform: translateY(-2px);
+        }
+
+        .btn-outline {
+            background: transparent;
+            border: 1px solid var(--accent);
+            color: var(--accent);
+        }
+
+        .btn-outline:hover {
+            background: var(--accent);
+            color: black;
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 12px;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: black;
+        }
+
+        /* Loading */
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--accent);
+        }
+
+        .loading-spinner {
+            border: 3px solid rgba(78, 205, 196, 0.1);
+            border-top: 3px solid var(--accent);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .w-100 { width: 100%; }
+        .flex { display: flex; gap: 10px; }
+        .mt-20 { margin-top: 20px; }
+        .mb-10 { margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- HEADER -->
+        <div class="header">
+            <div>
+                <h1>
+                    <i class="fas fa-tools"></i> 
+                    GESTOR DE MANUTENÇÃO
+                </h1>
+                <div style="font-size: 12px; color: var(--text-secondary);">
+                    Controle completo de equipamentos e manutenções
+                </div>
+            </div>
+            <div class="flex">
+                <div class="status-item" id="firebaseStatus">🔄 Conectando...</div>
+                <select id="selectEmpresa" class="btn btn-outline" onchange="mudarEmpresa()">
+                    <option value="">Selecione a empresa</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- NAVEGAÇÃO PRINCIPAL -->
+        <div class="nav-bar">
+            <div class="nav-item active" onclick="irPara('painel', this)">
+                <i class="fas fa-home"></i> Painel
+            </div>
+            <div class="nav-item" onclick="irPara('equipamentos', this)">
+                <i class="fas fa-cogs"></i> Equipamentos
+            </div>
+            <div class="nav-item" onclick="irPara('calendario', this)">
+                <i class="fas fa-calendar-alt"></i> Calendário
+            </div>
+            <div class="nav-item" onclick="irPara('mapa', this)">
+                <i class="fas fa-map-marked-alt"></i> Mapa Visual
+            </div>
+            <div class="nav-item" onclick="irPara('os', this)">
+                <i class="fas fa-clipboard-list"></i> Ordens de Serviço
+            </div>
+            <div class="nav-item" onclick="irPara('contratos', this)">
+                <i class="fas fa-file-signature"></i> Contratos
+            </div>
+            <div class="nav-item" onclick="irPara('historico', this)">
+                <i class="fas fa-history"></i> Histórico
+            </div>
+            <div class="nav-item" onclick="irPara('alertas', this)">
+                <i class="fas fa-bell"></i> Alertas
+                <span id="alertasBadge" style="background: var(--danger); color: white; padding: 2px 6px; border-radius: 10px; font-size: 10px; display: none;">0</span>
+            </div>
+        </div>
+
+        <!-- STATS CARDS -->
+        <div class="stats-grid" id="statsContainer">
+            <div class="stat-card">
+                <div class="stat-icon"><i class="fas fa-cogs"></i></div>
+                <div class="stat-info">
+                    <h3>Total Equipamentos</h3>
+                    <div class="value" id="totalEquipamentos">0</div>
+                    <div class="sub">ativos</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="color: var(--success);"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-info">
+                    <h3>Em dia</h3>
+                    <div class="value" id="equipamentosEmDia">0</div>
+                    <div class="sub">manutenção ok</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="color: var(--warning);"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="stat-info">
+                    <h3>Próximos</h3>
+                    <div class="value" id="equipamentosProximos">0</div>
+                    <div class="sub">vencimento em 7 dias</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="color: var(--danger);"><i class="fas fa-times-circle"></i></div>
+                <div class="stat-info">
+                    <h3>Vencidos</h3>
+                    <div class="value" id="equipamentosVencidos">0</div>
+                    <div class="sub">manutenção atrasada</div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-icon" style="color: var(--purple);"><i class="fas fa-tools"></i></div>
+                <div class="stat-info">
+                    <h3>Em Manutenção</h3>
+                    <div class="value" id="equipamentosManutencao">0</div>
+                    <div class="sub">OS em execução</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ALERTAS -->
+        <div class="alertas-container" id="alertasContainer">
+            <div class="alertas-header">
+                <h2><i class="fas fa-bell"></i> Alertas de Manutenção</h2>
+                <button class="btn btn-sm btn-outline" onclick="verTodosAlertas()">Ver todos</button>
+            </div>
+            <div id="listaAlertas">
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    Carregando alertas...
+                </div>
+            </div>
+        </div>
+
+        <!-- PRÓXIMAS MANUTENÇÕES -->
+        <div style="margin-top: 30px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 style="color: var(--accent);"><i class="fas fa-calendar-check"></i> Próximas Manutenções</h2>
+                <button class="btn btn-sm btn-outline" onclick="irPara('calendario', null)">
+                    Ver calendário completo
+                </button>
+            </div>
+            
+            <div id="proximasManutencoes" class="equipamentos-grid">
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    Carregando...
+                </div>
+            </div>
+        </div>
+
+        <!-- EQUIPAMENTOS CRÍTICOS -->
+        <div style="margin-top: 30px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h2 style="color: var(--accent);"><i class="fas fa-exclamation-triangle"></i> Equipamentos Críticos</h2>
+                <button class="btn btn-sm btn-outline" onclick="irPara('alertas', null)">
+                    Ver todos os alertas
+                </button>
+            </div>
+            
+            <div id="equipamentosCriticos" class="equipamentos-grid">
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    Carregando...
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ============================================
+        // VARIÁVEIS GLOBAIS
+        // ============================================
+        let empresaAtual = null;
+        let empresas = [];
+        let equipamentos = [];
+        let ordensServico = [];
+        let alertas = [];
+
+        // ============================================
+        // INICIALIZAÇÃO
+        // ============================================
+        window.onload = function() {
+            document.getElementById('firebaseStatus').innerHTML = '🟢 Conectado';
+            carregarEmpresas();
+            
+            // Registrar Service Worker
+            if ('serviceWorker' in navigator) {
+                navigator.serviceWorker.register('service-worker.js')
+                    .then(reg => console.log('Service Worker registrado'))
+                    .catch(err => console.log('Erro no Service Worker:', err));
+            }
+        };
+
+        // ============================================
+        // FUNÇÕES DE NAVEGAÇÃO
+        // ============================================
+        function irPara(pagina, elemento) {
+            // Atualizar classe ativa
+            if (elemento) {
+                document.querySelectorAll('.nav-item').forEach(item => item.classList.remove('active'));
+                elemento.classList.add('active');
+            }
+            
+            // Redirecionar
+            switch(pagina) {
+                case 'painel':
+                    // Já está no painel
+                    break;
+                case 'equipamentos':
+                    window.location.href = 'equipamentos.html';
+                    break;
+                case 'calendario':
+                    window.location.href = 'calendario.html';
+                    break;
+                case 'mapa':
+                    window.location.href = 'mapa-visual.html';
+                    break;
+                case 'os':
+                    window.location.href = 'ordens-servico.html';
+                    break;
+                case 'contratos':
+                    window.location.href = 'contratos.html';
+                    break;
+                case 'historico':
+                    window.location.href = 'historico.html';
+                    break;
+                case 'alertas':
+                    window.location.href = 'alertas.html';
+                    break;
+            }
+        }
+
+        // ============================================
+        // CARREGAR EMPRESAS
+        // ============================================
+        function carregarEmpresas() {
+            db.collection('empresas').where('status', '==', 'ativo').get().then(snapshot => {
+                const select = document.getElementById('selectEmpresa');
+                empresas = [];
+                
+                select.innerHTML = '<option value="">Selecione a empresa</option>';
+                
+                snapshot.forEach(doc => {
+                    const emp = { id: doc.id, ...doc.data() };
+                    empresas.push(emp);
+                    select.innerHTML += `<option value="${emp.id}">${emp.nome}</option>`;
+                });
+            });
+        }
+
+        function mudarEmpresa() {
+            const empresaId = document.getElementById('selectEmpresa').value;
+            if (!empresaId) {
+                empresaAtual = null;
+                return;
+            }
+
+            empresaAtual = empresas.find(e => e.id === empresaId);
+            carregarDados();
+        }
+
+        // ============================================
+        // CARREGAR TODOS OS DADOS
+        // ============================================
+        async function carregarDados() {
+            if (!empresaAtual) return;
+            
+            await Promise.all([
+                carregarEquipamentos(),
+                carregarOrdensServico(),
+                carregarAlertas()
+            ]);
+            
+            atualizarStats();
+            atualizarProximasManutencoes();
+            atualizarEquipamentosCriticos();
+        }
+
+        // ============================================
+        // CARREGAR EQUIPAMENTOS
+        // ============================================
+        function carregarEquipamentos() {
+            db.collection('equipamentos')
+                .where('empresaId', '==', empresaAtual.id)
+                .onSnapshot(snapshot => {
+                    equipamentos = [];
+                    snapshot.forEach(doc => {
+                        equipamentos.push({ id: doc.id, ...doc.data() });
+                    });
+                    atualizarStats();
+                    atualizarProximasManutencoes();
+                    atualizarEquipamentosCriticos();
+                });
+        }
+
+        // ============================================
+        // CARREGAR ORDENS DE SERVIÇO
+        // ============================================
+        function carregarOrdensServico() {
+            db.collection('ordens_servico')
+                .where('empresaId', '==', empresaAtual.id)
+                .where('status', 'in', ['em_execucao', 'nova', 'em_analise', 'agendada'])
+                .onSnapshot(snapshot => {
+                    ordensServico = [];
+                    snapshot.forEach(doc => {
+                        ordensServico.push({ id: doc.id, ...doc.data() });
+                    });
+                    atualizarStats();
+                });
+        }
+
+        // ============================================
+        // CARREGAR ALERTAS
+        // ============================================
+        async function carregarAlertas() {
+            alertas = [];
+            
+            // Verificar equipamentos vencidos
+            const hoje = new Date();
+            
+            equipamentos.forEach(eq => {
+                if (eq.planoPreventivo?.proximaManutencao) {
+                    const proxima = new Date(eq.planoPreventivo.proximaManutencao);
+                    const diasRestantes = Math.ceil((proxima - hoje) / (1000 * 60 * 60 * 24));
+                    
+                    if (diasRestantes < 0) {
+                        alertas.push({
+                            tipo: 'critico',
+                            titulo: `Preventiva vencida - ${eq.nome}`,
+                            descricao: `Atrasada há ${Math.abs(diasRestantes)} dias`,
+                            equipamentoId: eq.id,
+                            data: eq.planoPreventivo.proximaManutencao
+                        });
+                    } else if (diasRestantes <= 7) {
+                        alertas.push({
+                            tipo: 'atencao',
+                            titulo: `Preventiva próxima - ${eq.nome}`,
+                            descricao: `Vence em ${diasRestantes} dias`,
+                            equipamentoId: eq.id,
+                            data: eq.planoPreventivo.proximaManutencao
+                        });
+                    }
+                }
+                
+                // Verificar muitas corretivas
+                const corretivas = ordensServico.filter(os => 
+                    os.equipamentoId === eq.id && 
+                    os.tipo === 'corretiva' &&
+                    new Date(os.criadoEm) > new Date(hoje - 30*24*60*60*1000) // últimos 30 dias
+                );
+                
+                if (corretivas.length >= 3) {
+                    alertas.push({
+                        tipo: 'critico',
+                        titulo: `Muitas corretivas - ${eq.nome}`,
+                        descricao: `${corretivas.length} corretivas nos últimos 30 dias`,
+                        equipamentoId: eq.id
+                    });
+                }
+            });
+            
+            atualizarAlertas();
+        }
+
+        // ============================================
+        // ATUALIZAR STATS
+        // ============================================
+        function atualizarStats() {
+            const hoje = new Date();
+            
+            const emDia = equipamentos.filter(eq => {
+                const proxima = eq.planoPreventivo?.proximaManutencao ? new Date(eq.planoPreventivo.proximaManutencao) : null;
+                return proxima && proxima > hoje;
+            }).length;
+            
+            const proximos = equipamentos.filter(eq => {
+                const proxima = eq.planoPreventivo?.proximaManutencao ? new Date(eq.planoPreventivo.proximaManutencao) : null;
+                if (!proxima) return false;
+                const dias = Math.ceil((proxima - hoje) / (1000 * 60 * 60 * 24));
+                return dias >= 0 && dias <= 7;
+            }).length;
+            
+            const vencidos = equipamentos.filter(eq => {
+                const proxima = eq.planoPreventivo?.proximaManutencao ? new Date(eq.planoPreventivo.proximaManutencao) : null;
+                return proxima && proxima < hoje;
+            }).length;
+            
+            const emManutencao = equipamentos.filter(eq => 
+                ordensServico.some(os => os.equipamentoId === eq.id && os.status === 'em_execucao')
+            ).length;
+            
+            document.getElementById('totalEquipamentos').innerHTML = equipamentos.length;
+            document.getElementById('equipamentosEmDia').innerHTML = emDia;
+            document.getElementById('equipamentosProximos').innerHTML = proximos;
+            document.getElementById('equipamentosVencidos').innerHTML = vencidos;
+            document.getElementById('equipamentosManutencao').innerHTML = emManutencao;
+            
+            // Atualizar badge de alertas
+            const badge = document.getElementById('alertasBadge');
+            if (alertas.length > 0) {
+                badge.style.display = 'inline';
+                badge.innerHTML = alertas.length;
+            } else {
+                badge.style.display = 'none';
+            }
+        }
+
+        // ============================================
+        // ATUALIZAR ALERTAS
+        // ============================================
+        function atualizarAlertas() {
+            const container = document.getElementById('listaAlertas');
+            
+            if (alertas.length === 0) {
+                container.innerHTML = '<div style="text-align: center; padding: 20px; color: var(--text-secondary);">✅ Nenhum alerta no momento</div>';
+                return;
+            }
+            
+            let html = '';
+            alertas.slice(0, 5).forEach(alerta => {
+                const classe = alerta.tipo === 'critico' ? 'critico' : 'atencao';
+                const icone = alerta.tipo === 'critico' ? 'fa-exclamation-circle' : 'fa-exclamation-triangle';
+                
+                html += `
+                    <div class="alerta-item ${classe}" onclick="abrirEquipamento('${alerta.equipamentoId}')">
+                        <div class="alerta-icon"><i class="fas ${icone}"></i></div>
+                        <div class="alerta-conteudo">
+                            <div class="alerta-titulo">${alerta.titulo}</div>
+                            <div class="alerta-sub">${alerta.descricao}</div>
+                        </div>
+                        <div class="alerta-data">${alerta.data ? AppServico.formatarDataSimples(alerta.data) : ''}</div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // ============================================
+        // ATUALIZAR PRÓXIMAS MANUTENÇÕES
+        // ============================================
+        function atualizarProximasManutencoes() {
+            const container = document.getElementById('proximasManutencoes');
+            const hoje = new Date();
+            
+            const proximas = equipamentos
+                .filter(eq => eq.planoPreventivo?.proximaManutencao)
+                .map(eq => ({
+                    ...eq,
+                    diasRestantes: Math.ceil((new Date(eq.planoPreventivo.proximaManutencao) - hoje) / (1000 * 60 * 60 * 24))
+                }))
+                .filter(eq => eq.diasRestantes >= 0 && eq.diasRestantes <= 30)
+                .sort((a, b) => a.diasRestantes - b.diasRestantes)
+                .slice(0, 8);
+            
+            if (proximas.length === 0) {
+                container.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-secondary);">📭 Nenhuma manutenção programada</div>';
+                return;
+            }
+            
+            let html = '';
+            proximas.forEach(eq => {
+                const statusClass = eq.diasRestantes <= 3 ? 'status-atencao' : 'status-ok';
+                
+                html += `
+                    <div class="equipamento-card ${statusClass}" onclick="abrirEquipamento('${eq.id}')">
+                        <div class="equipamento-status ${statusClass}"></div>
+                        <div class="equipamento-nome">${eq.nome}</div>
+                        <div class="equipamento-local">${eq.localizacao || 'Local não informado'}</div>
+                        <div class="equipamento-info">
+                            <span><i class="far fa-calendar"></i> Vence em: ${eq.diasRestantes} dias</span>
+                            <span><i class="fas fa-tag"></i> ${eq.clienteNome || 'Sem cliente'}</span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // ============================================
+        // ATUALIZAR EQUIPAMENTOS CRÍTICOS
+        // ============================================
+        function atualizarEquipamentosCriticos() {
+            const container = document.getElementById('equipamentosCriticos');
+            const hoje = new Date();
+            
+            const criticos = equipamentos
+                .filter(eq => {
+                    // Vencidos
+                    if (eq.planoPreventivo?.proximaManutencao) {
+                        const proxima = new Date(eq.planoPreventivo.proximaManutencao);
+                        if (proxima < hoje) return true;
+                    }
+                    
+                    // Em manutenção
+                    if (ordensServico.some(os => os.equipamentoId === eq.id && os.status === 'em_execucao')) {
+                        return true;
+                    }
+                    
+                    return false;
+                })
+                .slice(0, 8);
+            
+            if (criticos.length === 0) {
+                container.innerHTML = '<div style="grid-column: 1/-1; text-align: center; padding: 40px; color: var(--text-secondary);">✅ Nenhum equipamento crítico</div>';
+                return;
+            }
+            
+            let html = '';
+            criticos.forEach(eq => {
+                const emManutencao = ordensServico.some(os => os.equipamentoId === eq.id && os.status === 'em_execucao');
+                const statusClass = emManutencao ? 'status-manutencao' : 'status-vencido';
+                
+                html += `
+                    <div class="equipamento-card ${statusClass}" onclick="abrirEquipamento('${eq.id}')">
+                        <div class="equipamento-status ${statusClass}"></div>
+                        <div class="equipamento-nome">${eq.nome}</div>
+                        <div class="equipamento-local">${eq.localizacao || 'Local não informado'}</div>
+                        <div class="equipamento-info">
+                            <span><i class="fas fa-exclamation"></i> 
+                                ${emManutencao ? 'Em manutenção' : 'Preventiva vencida'}
+                            </span>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        // ============================================
+        // FUNÇÕES AUXILIARES
+        // ============================================
+        function abrirEquipamento(id) {
+            window.location.href = `equipamentos.html?id=${id}`;
+        }
+
+        function verTodosAlertas() {
+            window.location.href = 'alertas.html';
+        }
+
+        // ============================================
+        // FUNÇÕES UTILITÁRIAS (copiadas do firebase-config)
+        // ============================================
+        const AppServico = {
+            formatarDataSimples: function(data) {
+                if (!data) return '-';
+                return new Date(data).toLocaleDateString('pt-BR');
+            }
+        };
+    </script>
+</body>
+</html>

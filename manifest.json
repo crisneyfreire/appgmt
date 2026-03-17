@@ -1,0 +1,76 @@
+
+{
+  "name": "Gestor de Manutenção",
+  "short_name": "GestorManut",
+  "description": "Sistema completo para gestão de manutenção de equipamentos",
+  "start_url": "/gestor-manutencao/painel.html",
+  "display": "standalone",
+  "background_color": "#0a0a0f",
+  "theme_color": "#4ecdc4",
+  "orientation": "landscape",
+  "icons": [
+    {
+      "src": "assets/icon-72x72.png",
+      "sizes": "72x72",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-128x128.png",
+      "sizes": "128x128",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-144x144.png",
+      "sizes": "144x144",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-152x152.png",
+      "sizes": "152x152",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-384x384.png",
+      "sizes": "384x384",
+      "type": "image/png"
+    },
+    {
+      "src": "assets/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Painel",
+      "short_name": "Início",
+      "description": "Painel principal",
+      "url": "/gestor-manutencao/painel.html",
+      "icons": [{ "src": "assets/icon-96x96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Equipamentos",
+      "short_name": "Equip.",
+      "description": "Gerenciar equipamentos",
+      "url": "/gestor-manutencao/equipamentos.html",
+      "icons": [{ "src": "assets/icon-96x96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Calendário",
+      "short_name": "Agenda",
+      "description": "Calendário de manutenções",
+      "url": "/gestor-manutencao/calendario.html",
+      "icons": [{ "src": "assets/icon-96x96.png", "sizes": "96x96" }]
+    }
+  ]
+}
